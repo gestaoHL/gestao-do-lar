@@ -1,0 +1,1 @@
+-- Dados fictícios para o ambiente local.

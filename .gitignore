@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+!.env.exemplo
+*.dump
+*.sql.gz
+backups/
+supabase/.temp/
+supabase/.branches/
+.superpowers/

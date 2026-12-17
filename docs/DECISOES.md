@@ -1,0 +1,16 @@
+# Decisões
+
+## Fase 0 (adotadas do plano; corrigíveis)
+1. GitHub: conta `gestaoHL`, repositório público, autor de commit genérico.
+2. Supabase: plano gratuito, com exportação semanal.
+3. Compra parcelada: cada parcela conta no mês da fatura.
+4. Pagamentos de prestadores em Contas: detalhes restritos a quem vê "Pagamentos".
+5. Relatório de despesas usa a data da compra; fluxo de caixa usa o pagamento da fatura.
+6. Arquivos são baixados com a sessão autenticada, sem link durável.
+7. Administrador precisa de `aal2` para qualquer dado, não só na administração.
+8. Orçamento no Painel entra na Fase 5; até lá "cartão" é só um rótulo.
+
+## Fase 1
+9. Inatividade controlada no banco (`privado.atividade_sessao`), padrão 30 minutos.
+10. Senha com no mínimo 12 caracteres (proteção contra senha vazada é recurso pago).
+11. Ferramentas do módulo Administração são exclusivas do papel administrador.
