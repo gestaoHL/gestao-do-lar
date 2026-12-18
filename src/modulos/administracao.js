@@ -80,6 +80,19 @@ export async function telaUsuario(id, meuId, recarregar) {
     return { f, caixas };
   });
   const saida = el('div', { class: 'link' });
+  const [filhos, atribuidos] = await Promise.all([
+    dados(supabase.from('filhos').select('id, nome').order('nome')),
+    dados(supabase.from('filhos_atribuidos').select().eq('usuario_id', id)),
+  ]);
+  const escopo = filhos.map((f) => {
+    const caixa = el('input', { type: 'checkbox', checked: atribuidos.some((a) => a.filho_id === f.id) });
+    caixa.addEventListener('change', async () => {
+      await dados(caixa.checked
+        ? supabase.from('filhos_atribuidos').insert({ usuario_id: id, filho_id: f.id })
+        : supabase.from('filhos_atribuidos').delete().eq('usuario_id', id).eq('filho_id', f.id));
+    });
+    return el('label', { class: 'marca' }, caixa, f.nome);
+  });
 
   return [
     voltar,
@@ -110,6 +123,9 @@ export async function telaUsuario(id, meuId, recarregar) {
           recarregar();
         }),
       ],
+
+    escopo.length > 0 && [el('h2', {}, 'Filhos atribuídos'),
+      el('p', {}, 'Cuidador(a) vê só os marcados. Para os demais perfis, nenhum marcado significa todos.'), escopo],
 
     el('h2', {}, 'Senha'),
     formulario('Gerar link para nova senha', async () => {

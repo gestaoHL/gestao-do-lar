@@ -6,6 +6,7 @@ import * as acesso from './modulos/acesso.js';
 import * as adm from './modulos/administracao.js';
 import { telaContas } from './modulos/contas.js';
 import { telaEquipe } from './modulos/equipe.js';
+import { telaFilhos } from './modulos/filhos.js';
 import { telaConta, telaInicio } from './modulos/inicio.js';
 import { abas } from './componentes/comuns.js';
 import { lerRota, podeFazer, telaPara } from './nucleo/regras.js';
@@ -37,6 +38,7 @@ function moldura(eu, caminho, conteudo) {
     ['/', 'Início'],
     veModulo(eu, 'contas.') && ['/contas', 'Contas'],
     veModulo(eu, 'prest.') && ['/equipe', 'Equipe'],
+    veModulo(eu, 'filhos.') && ['/filhos', 'Filhos'],
     eu.perfil.papel === 'administrador' && ['/adm', 'Admin'],
     ['/conta', 'Conta'],
   ].filter(Boolean);
@@ -52,6 +54,7 @@ async function conteudoDa(rota, eu) {
   const pode = (f, acao) => podeFazer(eu.perfil, eu.permissoes, f, acao);
   if (rota.caminho.startsWith('/contas')) return telaContas(rota, pode, desenhar);
   if (rota.caminho.startsWith('/equipe')) return telaEquipe(rota, pode, desenhar);
+  if (rota.caminho.startsWith('/filhos')) return telaFilhos(rota, pode, desenhar);
   if (rota.caminho.startsWith('/adm')) {
     if (eu.perfil.papel !== 'administrador') {
       return [el('h1', {}, 'Sem permissão'), el('p', {}, 'Esta área é só do administrador.')];
