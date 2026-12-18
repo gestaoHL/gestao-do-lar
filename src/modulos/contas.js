@@ -1,5 +1,5 @@
 // Contas da casa. Cada ação é conferida de novo no banco.
-import { abas, baixarArquivo, confirmar, dataBr, enviarArquivo, hoje, lista, recolhido } from '../componentes/comuns.js';
+import { baixarArquivo, confirmar, dataBr, enviarArquivo, grade, hoje, indicadores, painel as caixa, lista, recolhido } from '../componentes/comuns.js';
 import { campo, el, formulario, selecao } from '../componentes/dom.js';
 import * as extra from './complementos.js';
 import { centavos, moeda, paraBanco } from '../calculos/dinheiro.js';
@@ -10,11 +10,11 @@ import { dados, supabase } from '../nucleo/supabase.js';
 const FORMAS = [['', 'Não informada'], ['pix', 'Pix'], ['boleto', 'Boleto'], ['cartao', 'Cartão'],
   ['debito', 'Débito automático'], ['transferencia', 'Transferência'], ['dinheiro', 'Dinheiro']];
 const SITUACOES = { prevista: 'Prevista', aberta: 'Em aberto', parcial: 'Paga em parte', paga: 'Paga', cancelada: 'Cancelada' };
-const ABAS = [['painel', 'Painel', 'contas.painel'], ['pagar', 'A pagar', 'contas.pagar'],
+const ABAS = [['painel', 'Visão geral', 'contas.painel'], ['pagar', 'A pagar', 'contas.pagar'],
   ['receitas', 'Receitas', 'contas.receitas'], ['recorrentes', 'Recorrentes', 'contas.recorrentes'],
-  ['parcelas', 'Parcelas', 'contas.parcelamentos'], ['carteiras', 'Carteiras', 'contas.carteiras'],
+  ['parcelas', 'Parcelas', 'contas.parcelamentos'], ['carteiras', 'Contas e categorias', 'contas.carteiras'],
   ['cartoes', 'Cartões', 'contas.cartoes'], ['orcamento', 'Orçamento', 'contas.orcamento'],
-  ['importar', 'Importar', 'contas.importacao'], ['relatorios', 'Relatórios', 'contas.relatorios']];
+  ['importar', 'Importar extrato', 'contas.importacao'], ['relatorios', 'Relatórios financeiros', 'contas.relatorios']];
 
 const falta = (l) => centavos(l.valor) - centavos(l.pago);
 const vencida = (l) => (l.situacao === 'aberta' || l.situacao === 'parcial' || l.situacao === 'prevista') && l.vencimento < hoje();
@@ -56,20 +56,23 @@ async function painel() {
   const saldoTotal = somar(saldos, (s) => centavos(s.saldo));
   const futuro = abertas.filter((l) => l.vencimento <= limite(30));
   const projecao = saldoTotal + somar(futuro, (l) => (l.tipo === 'receita' ? falta(l) : -falta(l)));
-  const resumo = (titulo, contas) => el('li', {}, el('span', {}, `${titulo} (${contas.length})`), el('b', {}, moeda(somar(contas, falta))));
+  const indicador = (titulo, contas, tom) => [titulo, moeda(somar(contas, falta)), `${contas.length} conta(s)`, tom];
 
   return [
-    saldos.length > 0 && [el('h2', {}, 'Saldos'), lista([
-      ...saldos.map((s) => el('li', {}, el('span', {}, s.nome), el('b', {}, moeda(centavos(s.saldo))))),
-      el('li', {}, el('span', {}, 'Projeção para 30 dias'), el('b', {}, moeda(projecao))),
-    ])],
-    el('h2', {}, 'A pagar'),
-    lista([resumo('Vencidas', atrasadas), resumo('Próximos 7 dias', ate(7)), resumo('Próximos 30 dias', ate(30))]),
-    atrasadas.length > 0 && [el('h2', {}, 'Vencidas'), lista(atrasadas.map(item))],
-    orcado.length > 0 && [el('h2', {}, 'Orçamento do mês'), lista(orcado)],
-    el('h2', {}, 'Gasto do mês por categoria'),
-    lista(Object.entries(porCategoria).sort((a, b) => b[1] - a[1]).map(([id, v]) =>
-      el('li', {}, el('span', {}, nomes[id] ?? 'Sem categoria'), el('b', {}, moeda(v)))), 'Nenhuma despesa neste mês.'),
+    indicadores([
+      ['Saldo em contas', moeda(saldoTotal)],
+      ['Projeção para 30 dias', moeda(projecao), null, projecao < 0 && 'alerta'],
+      indicador('Vencidas', atrasadas, atrasadas.length > 0 && 'alerta'),
+      indicador('Próximos 7 dias', ate(7)),
+      indicador('Próximos 30 dias', ate(30)),
+    ]),
+    grade(
+      atrasadas.length > 0 && caixa('Contas vencidas', lista(atrasadas.map(item))),
+      saldos.length > 0 && caixa('Saldos', lista(saldos.map((s) => el('li', {}, el('span', {}, s.nome), el('b', {}, moeda(centavos(s.saldo))))))),
+      orcado.length > 0 && caixa('Orçamento do mês', lista(orcado)),
+      caixa('Gasto do mês por categoria', lista(Object.entries(porCategoria).sort((a, b) => b[1] - a[1]).map(([id, v]) =>
+        el('li', {}, el('span', {}, nomes[id] ?? 'Sem categoria'), el('b', {}, moeda(v)))), 'Nenhuma despesa neste mês.')),
+    ),
   ];
 }
 
@@ -144,7 +147,7 @@ async function detalhe(id, recarregar) {
     const desconto = dinheiro('Desconto', { value: '0,00' });
     const foto = campo('Comprovante (foto ou PDF)', { type: 'file', accept: 'image/*,application/pdf' });
     pagar = carteiras.length === 0
-      ? el('p', {}, 'Cadastre uma conta ou o dinheiro em Carteiras para registrar pagamentos.')
+      ? el('p', {}, 'Cadastre uma conta ou o dinheiro em Cadastros, Contas e categorias, para registrar pagamentos.')
       : formulario(receita ? 'Registrar recebimento' : 'Registrar pagamento', async () => {
         if (foto.entrada.files[0]) await anexar(foto.entrada.files[0], 'comprovante');
         await dados(supabase.from('baixas').insert({
@@ -339,8 +342,7 @@ export async function telaContas(rota, pode, recarregar) {
     relatorios: () => extra.relatorios({ parametros: rota.parametros, pode }),
   };
   return [
-    el('h1', {}, 'Contas da casa'),
-    abas(liberadas.map(([a, nome]) => [`#/contas/${a}`, nome]), `#/contas/${id}`),
+    el('h1', {}, escolhida[1]),
     ...await telas[id](),
   ];
 }

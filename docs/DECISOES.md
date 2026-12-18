@@ -31,3 +31,4 @@
 22. Cada parcela do cartão é uma despesa no mês da fatura; pagar a fatura só registra a baixa.
 23. Importação aceita OFX e CSV com as colunas Data, Descrição (ou Histórico) e Valor.
 24. CI fica em `docs/ci/` até a conta ter a permissão `workflow`.
+25. Layout de ERP (substitui a proposta visual): menu lateral com grupo Cadastros, painéis em colunas, tema claro por padrão.

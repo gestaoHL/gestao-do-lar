@@ -1,8 +1,9 @@
 // Painel inicial: cada bloco aparece só para quem tem acesso, e o banco filtra os dados.
-import { dataBr, hoje, lista, recolhido } from '../componentes/comuns.js';
+import { dataBr, grade, hoje, indicadores, lista, painel, recolhido } from '../componentes/comuns.js';
 import { campo, el, formulario } from '../componentes/dom.js';
 import { expandir } from '../calculos/agenda.js';
 import { alertas, TIPOS_DE_ALERTA } from '../calculos/alertas.js';
+import { centavos, moeda } from '../calculos/dinheiro.js';
 import { dias, horarioDoDia } from '../calculos/frequencia.js';
 import { dados, supabase } from '../nucleo/supabase.js';
 
@@ -64,12 +65,24 @@ export async function telaInicio(eu, pode, recarregar) {
   const campos = Object.entries(TIPOS_DE_ALERTA).map(([tipo, [rotulo, padrao]]) =>
     [tipo, campo(`${rotulo}: avisar quantos dias antes`, { type: 'number', min: 0, max: 90, value: antecedencia[tipo] ?? padrao, required: true })]);
 
+  const aPagar = lancamentos.filter((l) => l.tipo === 'despesa' && l.situacao !== 'paga' && l.situacao !== 'cancelada');
+  const emSete = new Date(Date.parse(`${dia}T00:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);
+  const resumoDe = (titulo, contas) => [titulo, moeda(contas.reduce((s, l) => s + centavos(l.valor) - centavos(l.pago), 0)),
+    `${contas.length} conta(s)`, titulo === 'Contas vencidas' && contas.length > 0 && 'alerta'];
+
   return [
     el('h1', {}, `Olá, ${eu.perfil.nome}`),
-    el('h2', {}, 'Avisos'),
-    el('ul', { class: 'lista' }, avisos.length ? avisos : el('li', {}, 'Nada pendente.')),
-    pode('filhos.agenda', 'ver') && [el('h2', {}, 'Agenda de hoje'), lista(agendaHoje.map((e) => el('li', {},
-      el('span', {}, `${e.hora_inicio ?? ''} ${e.titulo}`.trim()), el('small', {}, nomes[e.filho_id] ?? ''))), 'Nada marcado hoje.')],
+    indicadores([
+      ['Avisos pendentes', String(avisos.length), null, avisos.length > 0 && 'alerta'],
+      pode('contas.pagar', 'ver') && resumoDe('Contas vencidas', aPagar.filter((l) => l.vencimento < dia)),
+      pode('contas.pagar', 'ver') && resumoDe('A pagar em 7 dias', aPagar.filter((l) => l.vencimento >= dia && l.vencimento <= emSete)),
+      pode('filhos.agenda', 'ver') && ['Compromissos hoje', String(agendaHoje.length)],
+    ].filter(Boolean)),
+    grade(
+      painel('Avisos', lista(avisos, 'Nada pendente.')),
+      pode('filhos.agenda', 'ver') && painel('Agenda de hoje', lista(agendaHoje.map((e) => el('li', {},
+        el('span', {}, `${e.hora_inicio ?? ''} ${e.titulo}`.trim()), el('small', {}, nomes[e.filho_id] ?? ''))), 'Nada marcado hoje.')),
+    ),
     recolhido('Antecedência dos avisos', formulario('Salvar', async () => {
       await dados(supabase.from('alerta_preferencias').upsert(
         campos.map(([tipo, c]) => ({ usuario_id: eu.id, tipo, dias: Number(c.entrada.value) })), { onConflict: 'usuario_id,tipo' }));
@@ -78,13 +91,12 @@ export async function telaInicio(eu, pode, recarregar) {
   ];
 }
 
-export function telaConta(eu, sair) {
+export function telaConta(eu) {
   return [
     el('h1', {}, 'Minha conta'),
     el('p', {}, eu.perfil.nome),
     eu.temDuasEtapas
       ? el('p', {}, 'A verificação em duas etapas está ativa.')
       : el('a', { class: 'botao', href: '#/conta/duas-etapas' }, 'Ativar verificação em duas etapas'),
-    el('button', { type: 'button', onclick: sair }, 'Sair'),
   ];
 }

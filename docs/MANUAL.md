@@ -4,12 +4,18 @@ Endereço: https://gestaohl.github.io/gestao-do-lar/
 
 ## Entrar
 - O acesso é só por convite. Abra o link recebido, toque em **Ativar meu acesso** e crie uma senha com 12 caracteres ou mais.
-- Administradores usam um código de 6 dígitos de um aplicativo autenticador. Os demais podem ativar em **Conta**.
+- Administradores usam um código de 6 dígitos de um aplicativo autenticador. Os demais podem ativar em **Sistema → Minha conta**.
 - Esqueceu a senha? Peça um novo link ao administrador.
 - Sem uso, a sessão se encerra sozinha (30 minutos, ajustável).
 
 ## Instalar no celular
 Abra o endereço no navegador e escolha **Adicionar à tela inicial**.
+
+## Menu
+No computador o menu fica à esquerda; no celular, no botão **Menu**. Toque no nome de um grupo para abri-lo.
+- **Cadastros:** prestadores, filhos, contas e categorias (dinheiro e transferências também) e usuários. Comece por aqui.
+- **Financeiro, Equipe, Filhos:** o trabalho do dia a dia.
+- **Relatórios** e **Sistema** (ajustes, auditoria, backup e sua conta).
 
 ## Início
 Mostra os avisos (contas, provas, prazos da escola, dias sem registro) e a agenda do dia. Em **Antecedência dos avisos** você escolhe quantos dias antes quer ser avisado.
@@ -18,7 +24,6 @@ Mostra os avisos (contas, provas, prazos da escola, dias sem registro) e a agend
 - **A pagar** e **Receitas:** lance, abra o item e registre o pagamento, com foto do comprovante. Errou? Use **Estornar**.
 - **Recorrentes:** gera os meses seguintes. Para mudar "este e os próximos", abra um deles.
 - **Parcelas:** divide o total; a diferença de centavos fica na última.
-- **Carteiras:** contas, dinheiro, transferências e categorias.
 - **Cartões:** compras e fatura. Pagar a fatura não lança despesa de novo.
 - **Orçamento:** limite por categoria, com aviso em 80% e 100%.
 - **Importar:** envie o extrato OFX ou CSV, confira a prévia e importe.

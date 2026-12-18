@@ -1,5 +1,4 @@
 import '@fontsource-variable/atkinson-hyperlegible-next';
-import '@fontsource-variable/bricolage-grotesque';
 import './estilos/base.css';
 import { el } from './componentes/dom.js';
 import * as acesso from './modulos/acesso.js';
@@ -9,7 +8,7 @@ import { telaContas } from './modulos/contas.js';
 import { telaEquipe } from './modulos/equipe.js';
 import { telaFilhos } from './modulos/filhos.js';
 import { telaConta, telaInicio } from './modulos/inicio.js';
-import { abas } from './componentes/comuns.js';
+import { localizar, menuDe } from './nucleo/menu.js';
 import { lerRota, podeFazer, telaPara } from './nucleo/regras.js';
 import { vigiarInatividade } from './nucleo/sessao.js';
 import { dados, supabase } from './nucleo/supabase.js';
@@ -23,35 +22,41 @@ let aviso = '';
 if (localStorage.getItem('tema')) document.documentElement.dataset.tema = localStorage.getItem('tema');
 
 function alternarTema() {
-  const atual = document.documentElement.dataset.tema;
-  const escuro = atual ? atual === 'escuro' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const escuro = document.documentElement.dataset.tema === 'escuro';
   document.documentElement.dataset.tema = escuro ? 'claro' : 'escuro';
   localStorage.setItem('tema', document.documentElement.dataset.tema);
 }
 
-const veModulo = (eu, prefixo) => eu.perfil.papel === 'administrador'
-  || eu.permissoes.some((p) => p.ferramenta_id.startsWith(prefixo) && p.ver);
-
-const ABAS_ADM = [['#/adm/usuarios', 'Usuários'], ['#/adm/auditoria', 'Auditoria'], ['#/adm/configuracoes', 'Ajustes'], ['#/adm/backup', 'Backup']];
-
 function moldura(eu, caminho, conteudo) {
-  const itens = [
-    ['/', 'Início'],
-    veModulo(eu, 'contas.') && ['/contas', 'Contas'],
-    veModulo(eu, 'prest.') && ['/equipe', 'Equipe'],
-    veModulo(eu, 'filhos.') && ['/filhos', 'Filhos'],
-    eu.perfil.papel === 'administrador' && ['/adm', 'Admin'],
-    ['/conta', 'Conta'],
-  ].filter(Boolean);
-  const atual = `/${caminho.split('/')[1]}`;
-  return el('div', { class: 'moldura' },
-    el('nav', { 'aria-label': 'Principal' },
-      itens.map(([rota, nome]) => el('a', { href: `#${rota}`, 'aria-current': atual === rota && 'page' }, nome))),
-    el('main', {}, conteudo));
+  const menu = menuDe((f) => podeFazer(eu.perfil, eu.permissoes, f, 'ver'), eu.perfil.papel === 'administrador');
+  const atual = localizar(menu, caminho);
+  const no = el('div', { class: 'moldura' });
+  const abrir = (sim) => {
+    no.classList.toggle('menu-aberto', sim);
+    botao.setAttribute('aria-expanded', String(sim));
+  };
+  const botao = el('button', { type: 'button', class: 'abrir-menu', 'aria-expanded': 'false', 'aria-controls': 'menu',
+    onclick: () => abrir(!no.classList.contains('menu-aberto')) }, 'Menu');
+  no.append(
+    el('nav', { class: 'lateral', id: 'menu', 'aria-label': 'Principal', onclick: (e) => e.target.closest('a') && abrir(false) },
+      el('p', { class: 'marca-produto' }, 'Gestão da casa'),
+      menu.map(({ grupo, itens }) => {
+        const links = itens.map((i) => el('a', { href: `#${i.rota}`, 'aria-current': atual?.rota === i.rota && 'page' }, i.nome));
+        // Ficam abertos os cadastros e o grupo da tela atual, para o menu caber na altura.
+        return grupo ? el('details', { open: grupo === 'Cadastros' || grupo === atual?.grupo }, el('summary', {}, grupo), links) : links;
+      })),
+    el('div', { class: 'fundo-menu', onclick: () => abrir(false) }),
+    el('header', { class: 'topo' }, botao,
+      el('p', { class: 'trilha' }, atual?.grupo ? `${atual.grupo} / ${atual.nome}` : atual?.nome ?? ''),
+      el('button', { type: 'button', class: 'discreto', onclick: alternarTema }, 'Tema'),
+      el('a', { class: 'usuario', href: '#/conta' }, eu.perfil.nome),
+      el('button', { type: 'button', class: 'discreto', onclick: acesso.sair }, 'Sair')),
+    el('main', { class: 'conteudo' }, conteudo));
+  return no;
 }
 
 async function conteudoDa(rota, eu) {
-  if (rota.caminho === '/conta') return [...telaConta(eu, acesso.sair), el('button', { type: 'button', onclick: alternarTema }, 'Alternar claro e escuro')];
+  if (rota.caminho === '/conta') return telaConta(eu);
   const pode = (f, acao) => podeFazer(eu.perfil, eu.permissoes, f, acao);
   if (rota.caminho.startsWith('/contas')) return telaContas(rota, pode, desenhar);
   if (rota.caminho.startsWith('/equipe')) return telaEquipe(rota, pode, desenhar);
@@ -62,15 +67,12 @@ async function conteudoDa(rota, eu) {
     }
     const id = rota.parametros.get('id');
     let tela;
-    let aba = rota.caminho;
+    const aba = rota.caminho;
     if (aba === '/adm/auditoria') tela = adm.telaAuditoria();
     else if (aba === '/adm/backup') tela = telaBackup();
     else if (aba === '/adm/configuracoes') tela = adm.telaConfiguracoes(desenhar);
-    else {
-      aba = '/adm/usuarios';
-      tela = id ? adm.telaUsuario(id, eu.id, desenhar) : adm.telaUsuarios();
-    }
-    return [abas(ABAS_ADM, `#${aba}`), ...await tela];
+    else tela = id ? adm.telaUsuario(id, eu.id, desenhar) : adm.telaUsuarios();
+    return tela;
   }
   return telaInicio(eu, pode, desenhar);
 }

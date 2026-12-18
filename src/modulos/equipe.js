@@ -1,5 +1,5 @@
 // Prestadores de serviço: frequência, cadastro, fechamento e registro de pagamentos.
-import { abas, baixarArquivo, confirmar, dataBr, enviarArquivo, hoje, lista, recolhido } from '../componentes/comuns.js';
+import { baixarArquivo, confirmar, dataBr, enviarArquivo, hoje, lista, recolhido } from '../componentes/comuns.js';
 import { campo, el, formulario, selecao } from '../componentes/dom.js';
 import { botoesDeExportacao } from '../componentes/planilha.js';
 import { centavos, moeda, paraBanco } from '../calculos/dinheiro.js';
@@ -10,9 +10,9 @@ import { dados, supabase } from '../nucleo/supabase.js';
 const TIPOS = [['falta', 'Falta'], ['atestado', 'Atestado'], ['atraso', 'Atraso'], ['saida_antecipada', 'Saída antecipada'],
   ['hora_extra', 'Hora extra'], ['ferias', 'Férias'], ['licenca', 'Licença'], ['folga', 'Folga'], ['feriado', 'Feriado']];
 const nomeTipo = Object.fromEntries(TIPOS);
-const ABAS = [['frequencia', 'Frequência', 'prest.registro'], ['cadastro', 'Cadastro', 'prest.cadastro'],
+const ABAS = [['frequencia', 'Frequência', 'prest.registro'], ['cadastro', 'Prestadores', 'prest.cadastro'],
   ['fechamento', 'Fechamento', 'prest.fechamento'], ['pagamentos', 'Pagamentos', 'prest.pagamentos'],
-  ['relatorios', 'Relatórios', 'prest.relatorios']];
+  ['relatorios', 'Relatórios da equipe', 'prest.relatorios']];
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const POR_MINUTOS = ['atraso', 'saida_antecipada', 'hora_extra'];
 
@@ -136,7 +136,7 @@ async function atestado(id, pode, recarregar) {
 async function frequencia(parametros, pode, recarregar) {
   if (parametros.get('atestado')) return atestado(parametros.get('atestado'), pode, recarregar);
   const prestadores = await dados(supabase.from('prestadores').select().order('nome'));
-  if (!prestadores.length) return [el('p', {}, 'Cadastre a primeira pessoa na aba Cadastro.')];
+  if (!prestadores.length) return [el('p', {}, 'Ninguém cadastrado ainda. ', el('a', { href: '#/equipe/cadastro' }, 'Cadastrar a primeira pessoa'))];
   const id = parametros.get('p') ?? prestadores[0].id;
   const mes = parametros.get('mes') ?? hoje().slice(0, 7);
   const { inicio, fim } = periodo(mes, 1);
@@ -446,8 +446,7 @@ export async function telaEquipe(rota, pode, recarregar) {
   const [id] = liberadas.find(([a]) => rota.caminho === `/equipe/${a}`) ?? liberadas[0];
   const tela = { frequencia, cadastro, fechamento, pagamentos, relatorios }[id];
   return [
-    el('h1', {}, 'Equipe da casa'),
-    abas(liberadas.map(([a, nome]) => [`#/equipe/${a}`, nome]), `#/equipe/${id}`),
+    el('h1', {}, liberadas.find(([a]) => a === id)[1]),
     ...[await tela(rota.parametros, pode, recarregar)].flat(),
   ];
 }

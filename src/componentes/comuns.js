@@ -6,8 +6,14 @@ import { supabase, dados } from '../nucleo/supabase.js';
 export const dataBr = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 export const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 
-export const abas = (itens, atual) => el('div', { class: 'abas' },
-  itens.map(([href, nome]) => el('a', { href, 'aria-current': href === atual && 'page' }, nome)));
+/** Caixa com título, para dispor o conteúdo lado a lado em telas largas. */
+export const painel = (titulo, ...filhos) => el('section', { class: 'painel' }, el('h2', {}, titulo), ...filhos);
+export const grade = (...filhos) => el('div', { class: 'grade' }, ...filhos);
+
+/** Faixa de números do topo: [rótulo, valor, complemento, tom]. */
+export const indicadores = (itens) => el('dl', { class: 'indicadores' },
+  itens.map(([rotulo, valor, complemento, tom]) => el('div', { class: tom },
+    el('dt', {}, rotulo), el('dd', {}, valor), complemento && el('dd', { class: 'complemento' }, complemento))));
 
 export const lista = (itens, vazio) => (itens.length
   ? el('ul', { class: 'lista' }, itens)

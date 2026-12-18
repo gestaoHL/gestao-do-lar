@@ -1,7 +1,7 @@
 # Backup e restauração
 
 ## O que guardar
-1. **Todo mês, na plataforma** (Admin → Backup): ZIP com `dados.json`, `dados.xlsx` e os anexos. Não inclui usuários e senhas.
+1. **Todo mês, na plataforma** (Sistema → Backup): ZIP com `dados.json`, `dados.xlsx` e os anexos. Não inclui usuários e senhas.
 2. **Cópia do banco** (restaura também os usuários), em uma pasta fora do projeto:
    ```bash
    supabase db dump --db-url "$URL" -f papeis.sql --role-only

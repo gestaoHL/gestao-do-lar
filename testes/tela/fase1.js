@@ -27,7 +27,7 @@ try {
   await titulo('Olá, Pessoa Admin');
   passo('entra depois do código');
 
-  await clicar('Admin');
+  await clicar('Usuários');
   await titulo('Usuários');
   await preencher('Nome', 'Pessoa <b>Teste</b>');
   await preencher('E-mail', `cuidador@${dominio}`);
@@ -62,7 +62,7 @@ try {
   sql(`update public.configuracoes set valor = '30' where chave = 'sessao_inatividade_minutos'`);
   passo('auditoria e ajustes');
 
-  await clicar('Conta');
+  await clicar('Minha conta');
   await titulo('Minha conta');
   await clicar('Sair');
   await titulo('Gestão da casa');
@@ -77,7 +77,7 @@ try {
   await titulo('Olá, Pessoa <b>Teste</b>');
   passo('convidado ativa o acesso e entra');
   await foto('7-inicio-cuidador');
-  if (await js(`[...document.querySelectorAll('nav a')].some((a) => a.textContent === 'Admin')`)) throw new Error('cuidador vê administração');
+  if (await js(`[...document.querySelectorAll('nav a')].some((a) => a.textContent === 'Usuários')`)) throw new Error('cuidador vê administração');
   await cdp('Page.navigate', { url: `${base}#/adm/auditoria` });
   await titulo('Sem permissão');
   passo('cuidador não acessa a administração');

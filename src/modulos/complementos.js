@@ -96,7 +96,7 @@ export async function orcamento({ pode, recarregar }) {
   const limite = campo('Limite mensal', { required: true, inputmode: 'decimal' });
   return [
     lista(await comparacaoDeOrcamento(hoje().slice(0, 7)), 'Nenhum limite definido.'),
-    !categorias.length && el('p', {}, 'Crie categorias de despesa em Carteiras.'),
+    !categorias.length && el('p', {}, 'Crie categorias de despesa em Cadastros, Contas e categorias.'),
     categorias.length > 0 && pode('contas.orcamento', 'criar') && recolhido('Definir limite', formulario('Salvar limite', async () => {
       await dados(supabase.from('orcamentos').upsert(
         { categoria_id: categoria.entrada.value, limite: paraBanco(centavos(limite.entrada.value)) }, { onConflict: 'categoria_id' }));
@@ -110,7 +110,7 @@ export async function importar({ recarregar }) {
     dados(supabase.from('contas_financeiras').select().eq('ativa', true).order('nome')),
     dados(supabase.from('lancamentos_situacao').select().neq('situacao', 'paga').neq('situacao', 'cancelada').eq('restrito', false)),
   ]);
-  if (!carteiras.length) return [el('p', {}, 'Cadastre uma conta em Carteiras antes de importar.')];
+  if (!carteiras.length) return [el('p', {}, 'Cadastre uma conta em Cadastros, Contas e categorias, antes de importar.')];
   const conta = selecao('Conta do extrato', carteiras.map((c) => [c.id, c.nome]), carteiras[0].id);
   const arquivo = campo('Arquivo OFX ou CSV', { type: 'file', accept: '.ofx,.csv', required: true });
   const previa = el('div', { class: 'link' });

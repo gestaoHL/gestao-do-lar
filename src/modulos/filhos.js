@@ -1,5 +1,5 @@
 // Filhos: agenda, perfil, escola e rotina.
-import { abas, baixarArquivo, confirmar, dataBr, enviarArquivo, hoje, lista, recolhido } from '../componentes/comuns.js';
+import { baixarArquivo, confirmar, dataBr, enviarArquivo, hoje, lista, recolhido } from '../componentes/comuns.js';
 import { campo, el, formulario, selecao } from '../componentes/dom.js';
 import { registros } from '../componentes/registros.js';
 import { conflitos, expandir } from '../calculos/agenda.js';
@@ -9,7 +9,7 @@ import { dados, supabase } from '../nucleo/supabase.js';
 
 const TIPOS = [['aula', 'Aula'], ['prova', 'Prova'], ['tarefa', 'Tarefa'], ['reuniao', 'Reunião'], ['evento', 'Evento'], ['atividade', 'Atividade']];
 const nomeTipo = Object.fromEntries(TIPOS);
-const ABAS = [['agenda', 'Agenda', 'filhos.agenda'], ['perfil', 'Perfil', 'filhos.perfil'], ['escola', 'Escola', 'filhos.escola'],
+const ABAS = [['agenda', 'Agenda', 'filhos.agenda'], ['perfil', 'Filhos', 'filhos.perfil'], ['escola', 'Escola', 'filhos.escola'],
   ['tarefas', 'Tarefas', 'filhos.tarefas'], ['pedagogico', 'Pedagógico', 'filhos.pedagogico'],
   ['atividades', 'Atividades', 'filhos.atividades'], ['transporte', 'Transporte', 'filhos.transporte'],
   ['materiais', 'Materiais', 'filhos.materiais'], ['emergencia', 'Emergência', 'filhos.emergencia'], ['custos', 'Custos', 'filhos.custos']];
@@ -226,7 +226,7 @@ export async function telaFilhos(rota, pode, recarregar) {
 
   let corpo;
   if (id === 'perfil') corpo = await perfil(contexto);
-  else if (!filho) corpo = [el('p', {}, 'Nenhum filho disponível. Cadastre na aba Perfil ou peça a atribuição ao administrador.')];
+  else if (!filho) corpo = [el('p', {}, 'Nenhum filho disponível. Cadastre em Cadastros, Filhos, ou peça a atribuição ao administrador.')];
   else if (id === 'agenda') corpo = await agenda(contexto);
   else {
     const quem = selecao('Filho', filhos.map((f) => [f.id, f.nome]), filho.id);
@@ -234,8 +234,7 @@ export async function telaFilhos(rota, pode, recarregar) {
     corpo = [quem.no, ...[await (id === 'custos' ? custos(contexto) : simples(id, contexto))].flat()];
   }
   return [
-    el('h1', {}, 'Filhos'),
-    abas(liberadas.map(([a, nome]) => [`#/filhos/${a}`, nome]), `#/filhos/${id}`),
+    el('h1', {}, liberadas.find(([a]) => a === id)[1]),
     ...corpo,
   ];
 }
