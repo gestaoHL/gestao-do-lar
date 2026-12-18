@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" preserveAspectRatio="xMaxYMax slice">
+<defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3c8"/><stop offset=".6" stop-color="#cdebb0"/><stop offset="1" stop-color="#ffe9a8"/></linearGradient></defs>
+<rect width="1200" height="300" fill="url(#c)"/>
+<circle cx="640" cy="66" r="48" fill="#ffd54a" opacity=".3"/><circle cx="640" cy="66" r="34" fill="#ffd54a"/>
+<path d="M250 80a20 20 0 0 1 37-8 25 25 0 0 1 47 7 17 17 0 0 1 4 33h-83a16 16 0 0 1-5-32z" fill="#fff" opacity=".85"/>
+<g fill="#6d7b73" opacity=".35"><circle cx="1090" cy="62" r="17"/><circle cx="1112" cy="44" r="21"/><circle cx="1143" cy="34" r="25"/></g>
+<path d="M960 240l90-156h34l100 156z" fill="#a2674c"/><path d="M1050 84h34l16 26-14-6-8 22-12-20-13 12-12-10z" fill="#ff7a33"/>
+<path d="M0 300v-78c150-56 300-30 430-4s260 24 380-18 270-34 390 10v90z" fill="#8cc265"/>
+<path d="M806 120c-22-20-50-18-64-2 26-4 44 0 58 12-24-2-44 8-50 28 18-16 36-20 52-18-12 10-18 26-14 42 8-18 18-30 28-34 16 6 24 20 26 36 10-22 4-38-10-46 18-4 34 4 46 18-2-26-20-38-48-32 8-14 24-20 44-16-22-20-52-14-68 12z" fill="#3f7d3a"/>
+<path d="M810 138c-4 34-4 70 4 104h14c-10-34-10-70-6-104z" fill="#7a5230"/>
+<path d="M846 252c-6-22 8-40 36-44 8-26 40-38 66-28 12 4 20 2 26-10l30-66c6-18 20-28 40-26 20 2 30 16 26 28-3 9-13 11-25 9h-12l-22 62c-8 26-22 42-42 52v32h-18v-24h-36v24h-18v-30c-20 6-36 16-52 22z" fill="#4f9d55"/>
+<g fill="#7cc277" opacity=".7"><circle cx="920" cy="206" r="8"/><circle cx="945" cy="196" r="6"/><circle cx="966" cy="212" r="7"/></g>
+<circle cx="1056" cy="96" r="4.5" fill="#1f3d1c"/><path d="M1064 108q10 5 18 0" fill="none" stroke="#1f3d1c" stroke-width="3" stroke-linecap="round"/>
+<path d="M0 300v-40c180-36 320-18 480 8s330 2 470-22c100-14 180-4 250 14v40z" fill="#5f9e45"/>
+<path d="M690 262c-4-30 14-46 32-46s36 16 32 46c-2 16-62 16-64 0z" fill="#fff6dd"/><path d="M692 246l12-10 9 12 10-14 10 13 10-11 9 9" fill="none" stroke="#b08a4a" stroke-width="3"/>
+<path d="M702 222c0-22 14-30 26-26 14 4 16 20 8 30l-10-6-8 8-8-9z" fill="#ff9b42"/><circle cx="724" cy="210" r="3.5" fill="#3a2108"/>
+<path d="M1150 300c0-30 8-52 26-66-4 24-2 36 4 50 6-14 12-18 20-20v36zM560 300c2-24-6-40-20-52 22 4 34 16 36 34 6-16 14-22 28-24-10 12-12 24-10 42z" fill="#2f6b2a"/>
+<g fill="#7a5230" opacity=".45"><ellipse cx="420" cy="280" rx="9" ry="6"/><ellipse cx="458" cy="268" rx="9" ry="6"/><ellipse cx="500" cy="282" rx="9" ry="6"/></g>
+</svg>
