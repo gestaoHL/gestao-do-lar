@@ -14,3 +14,6 @@
 9. Inatividade controlada no banco (`privado.atividade_sessao`), padrão 30 minutos.
 10. Senha com no mínimo 12 caracteres (proteção contra senha vazada é recurso pago).
 11. Ferramentas do módulo Administração são exclusivas do papel administrador.
+12. Quem ativa as duas etapas passa a precisar delas também no banco, mesmo sem ser administrador.
+13. Tempo de inatividade aceito: de 5 a 480 minutos, garantido por restrição no banco.
+14. Link de convite ou de nova senha vale 1 hora e uma única vez (padrão do Supabase).

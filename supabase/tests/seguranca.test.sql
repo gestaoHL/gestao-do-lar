@@ -4,6 +4,11 @@ alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 select plan(21);
 
+-- Parte de um banco sem perfis (desfeito no rollback)
+alter table public.perfis disable trigger proteger_ultimo_administrador;
+delete from public.perfis;
+alter table public.perfis enable trigger proteger_ultimo_administrador;
+
 -- Usuários fictícios
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@exemplo.test'),
