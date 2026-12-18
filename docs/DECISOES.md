@@ -17,3 +17,5 @@
 12. Quem ativa as duas etapas passa a precisar delas também no banco, mesmo sem ser administrador.
 13. Tempo de inatividade aceito: de 5 a 480 minutos, garantido por restrição no banco.
 14. Link de convite ou de nova senha vale 1 hora e uma única vez (padrão do Supabase).
+15. Publicação provisória pelo branch `gh-pages` até a conta ter a permissão `workflow` para o GitHub Actions.
+16. O projeto Supabase criado fica em us-east-2 (Ohio); o plano previa São Paulo. Mudar exige outro projeto, e é mais fácil antes de haver dados.
