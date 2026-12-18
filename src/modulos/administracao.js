@@ -1,3 +1,4 @@
+import { confirmar, dataBr, lista } from '../componentes/comuns.js';
 import { campo, el, formulario, selecao } from '../componentes/dom.js';
 import { dataHora, montarLink } from '../nucleo/regras.js';
 import { dados, supabase } from '../nucleo/supabase.js';
@@ -135,15 +136,46 @@ export async function telaAuditoria() {
   ];
 }
 
-export async function telaConfiguracoes() {
+export async function telaConfiguracoes(recarregar) {
   const [linha] = await dados(supabase.from('configuracoes').select().eq('chave', 'sessao_inatividade_minutos'));
   const minutos = campo('Encerrar a sessão após quantos minutos sem uso (5 a 480)', {
     type: 'number', min: 5, max: 480, step: 1, required: true, value: linha?.valor ?? 30,
   });
   const aviso = el('p', { role: 'status' });
+  const [apuracao] = await dados(supabase.from('configuracoes').select().eq('chave', 'fechamento_dia_inicio'));
+  const dia = campo('Dia em que começa o período de apuração (1 = mês civil)', {
+    type: 'number', min: 1, max: 28, required: true, value: apuracao?.valor ?? 1,
+  });
+  const [tipos, feriados] = await Promise.all([
+    dados(supabase.from('tipos_gasto').select().order('nome')),
+    dados(supabase.from('feriados').select().order('data')),
+  ]);
+  const tipo = campo('Novo tipo de gasto', { required: true, maxlength: 60 });
+  const data = campo('Data do feriado', { type: 'date', required: true });
+  const nomeFeriado = campo('Nome do feriado', { required: true, maxlength: 80 });
+  const listaTipos = el('ul', { class: 'lista' }, tipos.map((t) => el('li', {}, el('span', {}, t.nome),
+    confirmar(t.ativo ? 'Desativar' : 'Reativar', async () => {
+      await dados(supabase.from('tipos_gasto').update({ ativo: !t.ativo }).eq('id', t.id));
+      recarregar();
+    }))));
   return [el('h1', {}, 'Configurações'), formulario('Salvar', async () => {
-    await dados(supabase.from('configuracoes')
-      .update({ valor: Number(minutos.entrada.value) }).eq('chave', 'sessao_inatividade_minutos'));
+    for (const [chave, valor] of [['sessao_inatividade_minutos', minutos], ['fechamento_dia_inicio', dia]]) {
+      await dados(supabase.from('configuracoes').update({ valor: Number(valor.entrada.value) }).eq('chave', chave));
+    }
     aviso.textContent = 'Configuração salva.';
-  }, minutos.no), aviso];
+  }, minutos.no, dia.no), aviso,
+  el('h2', {}, 'Tipos de gasto com prestadores'), listaTipos,
+  formulario('Adicionar tipo', async () => {
+    await dados(supabase.from('tipos_gasto').insert({ nome: tipo.entrada.value.trim() }));
+    recarregar();
+  }, tipo.no),
+  el('h2', {}, 'Feriados'),
+  lista(feriados.map((f) => el('li', {}, el('span', {}, `${dataBr(f.data)}: ${f.nome}`), confirmar('Remover', async () => {
+    await dados(supabase.from('feriados').delete().eq('data', f.data));
+    recarregar();
+  }))), 'Nenhum feriado cadastrado.'),
+  formulario('Adicionar feriado', async () => {
+    await dados(supabase.from('feriados').insert({ data: data.entrada.value, nome: nomeFeriado.entrada.value.trim() }));
+    recarregar();
+  }, data.no, nomeFeriado.no)];
 }

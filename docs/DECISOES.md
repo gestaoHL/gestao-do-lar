@@ -19,3 +19,9 @@
 14. Link de convite ou de nova senha vale 1 hora e uma única vez (padrão do Supabase).
 15. Publicação provisória pelo branch `gh-pages` até a conta ter a permissão `workflow` para o GitHub Actions.
 16. O projeto Supabase criado fica em us-east-2 (Ohio); o plano previa São Paulo. Mudar exige outro projeto, e é mais fácil antes de haver dados.
+
+## Fases 2 e 3
+17. Favorecido é texto livre, sem cadastro próprio.
+18. Conta gerada por pagamento de prestador é restrita: aparece só para quem vê "Pagamentos".
+19. Diferença de intervalo não gera sugestão de atraso ou hora extra; lança-se a ocorrência manualmente.
+20. Exportações em CSV e impressão (PDF pelo navegador), sem biblioteca de XLSX.

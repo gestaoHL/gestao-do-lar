@@ -11,5 +11,7 @@ export async function dados(consulta) {
   const { data, error } = await consulta;
   if (!error) return data;
   const corpo = await error.context?.json?.().catch(() => null);
-  throw new Error(corpo?.erro ?? 'Não foi possível concluir. Confira sua conexão e tente de novo.');
+  // P0001 são as regras do próprio banco, já escritas em português.
+  const conhecidas = { P0001: error.message, 42501: 'Você não tem permissão para isso.', 23505: 'Já existe um registro igual.' };
+  throw new Error(corpo?.erro ?? conhecidas[error.code] ?? 'Não foi possível concluir. Confira sua conexão e tente de novo.');
 }

@@ -5,6 +5,7 @@ import { el } from './componentes/dom.js';
 import * as acesso from './modulos/acesso.js';
 import * as adm from './modulos/administracao.js';
 import { telaContas } from './modulos/contas.js';
+import { telaEquipe } from './modulos/equipe.js';
 import { telaConta, telaInicio } from './modulos/inicio.js';
 import { abas } from './componentes/comuns.js';
 import { lerRota, podeFazer, telaPara } from './nucleo/regras.js';
@@ -35,6 +36,7 @@ function moldura(eu, caminho, conteudo) {
   const itens = [
     ['/', 'Início'],
     veModulo(eu, 'contas.') && ['/contas', 'Contas'],
+    veModulo(eu, 'prest.') && ['/equipe', 'Equipe'],
     eu.perfil.papel === 'administrador' && ['/adm', 'Admin'],
     ['/conta', 'Conta'],
   ].filter(Boolean);
@@ -47,9 +49,9 @@ function moldura(eu, caminho, conteudo) {
 
 async function conteudoDa(rota, eu) {
   if (rota.caminho === '/conta') return [...telaConta(eu, acesso.sair), el('button', { type: 'button', onclick: alternarTema }, 'Alternar claro e escuro')];
-  if (rota.caminho.startsWith('/contas')) {
-    return telaContas(rota, (f, acao) => podeFazer(eu.perfil, eu.permissoes, f, acao), desenhar);
-  }
+  const pode = (f, acao) => podeFazer(eu.perfil, eu.permissoes, f, acao);
+  if (rota.caminho.startsWith('/contas')) return telaContas(rota, pode, desenhar);
+  if (rota.caminho.startsWith('/equipe')) return telaEquipe(rota, pode, desenhar);
   if (rota.caminho.startsWith('/adm')) {
     if (eu.perfil.papel !== 'administrador') {
       return [el('h1', {}, 'Sem permissão'), el('p', {}, 'Esta área é só do administrador.')];
@@ -58,7 +60,7 @@ async function conteudoDa(rota, eu) {
     let tela;
     let aba = rota.caminho;
     if (aba === '/adm/auditoria') tela = adm.telaAuditoria();
-    else if (aba === '/adm/configuracoes') tela = adm.telaConfiguracoes();
+    else if (aba === '/adm/configuracoes') tela = adm.telaConfiguracoes(desenhar);
     else {
       aba = '/adm/usuarios';
       tela = id ? adm.telaUsuario(id, eu.id, desenhar) : adm.telaUsuarios();
