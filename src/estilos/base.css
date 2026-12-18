@@ -97,3 +97,6 @@ textarea { font: inherit; color: inherit; border-radius: 10px; border: 1px solid
 .lista summary { cursor: pointer; min-height: 30px; }
 .lista details[open] { display: flex; flex-direction: column; gap: 10px; }
 .lista summary small { display: block; }
+
+progress { width: 100%; height: 10px; accent-color: var(--verde); }
+.atrasada progress { accent-color: var(--goiaba); }

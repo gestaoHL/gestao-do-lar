@@ -8,9 +8,9 @@ const dominio = 'contas-tela.test';
 const senha = 'senha-ficticia-123456';
 const limpar = () => {
   sql(`begin;
-    delete from public.baixas where lancamento_id in (select id from public.lancamentos where descricao like '%(tela)');
-    delete from public.anexos where lancamento_id in (select id from public.lancamentos where descricao like '%(tela)');
-    delete from public.lancamentos where descricao like '%(tela)';
+    delete from public.baixas where lancamento_id in (select id from public.lancamentos where descricao like '%(tela)' and restrito = false);
+    delete from public.anexos where lancamento_id in (select id from public.lancamentos where descricao like '%(tela)' and restrito = false);
+    delete from public.lancamentos where descricao like '%(tela)' and restrito = false;
     delete from public.recorrencias where descricao like '%(tela)';
     delete from public.parcelamentos where descricao like '%(tela)';
     delete from public.contas_financeiras where nome like '%(tela)';

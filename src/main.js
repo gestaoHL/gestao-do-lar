@@ -4,6 +4,7 @@ import './estilos/base.css';
 import { el } from './componentes/dom.js';
 import * as acesso from './modulos/acesso.js';
 import * as adm from './modulos/administracao.js';
+import { telaBackup } from './modulos/backup.js';
 import { telaContas } from './modulos/contas.js';
 import { telaEquipe } from './modulos/equipe.js';
 import { telaFilhos } from './modulos/filhos.js';
@@ -31,7 +32,7 @@ function alternarTema() {
 const veModulo = (eu, prefixo) => eu.perfil.papel === 'administrador'
   || eu.permissoes.some((p) => p.ferramenta_id.startsWith(prefixo) && p.ver);
 
-const ABAS_ADM = [['#/adm/usuarios', 'Usuários'], ['#/adm/auditoria', 'Auditoria'], ['#/adm/configuracoes', 'Ajustes']];
+const ABAS_ADM = [['#/adm/usuarios', 'Usuários'], ['#/adm/auditoria', 'Auditoria'], ['#/adm/configuracoes', 'Ajustes'], ['#/adm/backup', 'Backup']];
 
 function moldura(eu, caminho, conteudo) {
   const itens = [
@@ -63,6 +64,7 @@ async function conteudoDa(rota, eu) {
     let tela;
     let aba = rota.caminho;
     if (aba === '/adm/auditoria') tela = adm.telaAuditoria();
+    else if (aba === '/adm/backup') tela = telaBackup();
     else if (aba === '/adm/configuracoes') tela = adm.telaConfiguracoes(desenhar);
     else {
       aba = '/adm/usuarios';
@@ -70,7 +72,7 @@ async function conteudoDa(rota, eu) {
     }
     return [abas(ABAS_ADM, `#${aba}`), ...await tela];
   }
-  return telaInicio(eu);
+  return telaInicio(eu, pode, desenhar);
 }
 
 async function montar() {
@@ -138,3 +140,6 @@ supabase.auth.onAuthStateChange((_evento, sessao) => {
     setTimeout(desenhar);
   }
 });
+
+// Aplicativo instalável: o service worker guarda só os arquivos da própria página.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

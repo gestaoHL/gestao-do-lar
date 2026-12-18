@@ -1,6 +1,7 @@
 // Prestadores de serviço: frequência, cadastro, fechamento e registro de pagamentos.
 import { abas, baixarArquivo, confirmar, dataBr, enviarArquivo, hoje, lista, recolhido } from '../componentes/comuns.js';
 import { campo, el, formulario, selecao } from '../componentes/dom.js';
+import { botoesDeExportacao } from '../componentes/planilha.js';
 import { centavos, moeda, paraBanco } from '../calculos/dinheiro.js';
 import { baixarCsv } from '../calculos/exportar.js';
 import { dias, horarioDoDia, horasMinutos, periodo, resumo, sugerir } from '../calculos/frequencia.js';
@@ -10,7 +11,8 @@ const TIPOS = [['falta', 'Falta'], ['atestado', 'Atestado'], ['atraso', 'Atraso'
   ['hora_extra', 'Hora extra'], ['ferias', 'Férias'], ['licenca', 'Licença'], ['folga', 'Folga'], ['feriado', 'Feriado']];
 const nomeTipo = Object.fromEntries(TIPOS);
 const ABAS = [['frequencia', 'Frequência', 'prest.registro'], ['cadastro', 'Cadastro', 'prest.cadastro'],
-  ['fechamento', 'Fechamento', 'prest.fechamento'], ['pagamentos', 'Pagamentos', 'prest.pagamentos']];
+  ['fechamento', 'Fechamento', 'prest.fechamento'], ['pagamentos', 'Pagamentos', 'prest.pagamentos'],
+  ['relatorios', 'Relatórios', 'prest.relatorios']];
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const POR_MINUTOS = ['atraso', 'saida_antecipada', 'hora_extra'];
 
@@ -414,11 +416,35 @@ async function pagamentos(parametros, pode, recarregar) {
   ];
 }
 
+async function relatorios(parametros) {
+  const ano = parametros.get('ano') ?? hoje().slice(0, 4);
+  const [prestadores, tipos, pagos] = await Promise.all([
+    dados(supabase.from('prestadores').select().order('nome')),
+    dados(supabase.from('tipos_gasto').select().order('nome')),
+    dados(supabase.from('pagamentos').select('*, pagamento_itens(*)').gte('referencia', `${ano}-01-01`).lte('referencia', `${ano}-12-31`)),
+  ]);
+  const meses = Array.from({ length: 12 }, (_, i) => `${ano}-${String(i + 1).padStart(2, '0')}`);
+  const linhas = prestadores.flatMap((p) => tipos.map((t) => {
+    const porMes = meses.map((m) => pagos.filter((x) => x.prestador_id === p.id && x.referencia.startsWith(m))
+      .flatMap((x) => x.pagamento_itens).filter((i) => i.tipo_gasto_id === t.id).reduce((s, i) => s + centavos(i.valor), 0));
+    return { pessoa: p.nome, tipo: t.nome, porMes, total: porMes.reduce((a, b) => a + b, 0) };
+  })).filter((l) => l.total);
+  const quando = campo('Ano', { type: 'number', min: 2000, max: 2100, value: ano });
+  quando.entrada.addEventListener('change', () => { location.hash = `#/equipe/relatorios?ano=${quando.entrada.value}`; });
+  return [
+    quando.no,
+    lista(linhas.map((l) => el('li', {}, el('span', {}, `${l.pessoa}, ${l.tipo}`), el('b', {}, moeda(l.total)),
+      el('small', {}, l.porMes.map((v, i) => v && `${String(i + 1).padStart(2, '0')}: ${moeda(v)}`).filter(Boolean).join('; ')))), 'Sem pagamentos no ano.'),
+    botoesDeExportacao(`prestadores-${ano}`, [['Pessoa', 'Tipo', ...meses, 'Total'],
+      ...linhas.map((l) => [l.pessoa, l.tipo, ...l.porMes.map((v) => v / 100), l.total / 100])]),
+  ];
+}
+
 export async function telaEquipe(rota, pode, recarregar) {
   const liberadas = ABAS.filter(([, , f]) => pode(f, 'ver'));
   if (!liberadas.length) return [el('h1', {}, 'Sem permissão'), el('p', {}, 'Você não tem acesso a esta área.')];
   const [id] = liberadas.find(([a]) => rota.caminho === `/equipe/${a}`) ?? liberadas[0];
-  const tela = { frequencia, cadastro, fechamento, pagamentos }[id];
+  const tela = { frequencia, cadastro, fechamento, pagamentos, relatorios }[id];
   return [
     el('h1', {}, 'Equipe da casa'),
     abas(liberadas.map(([a, nome]) => [`#/equipe/${a}`, nome]), `#/equipe/${id}`),

@@ -5,8 +5,17 @@ export function vigiarInatividade(aoVencer) {
   let ultimo = 0;
   let encerrado = false;
   const eventos = ['pointerdown', 'keydown', 'visibilitychange'];
+  // Tela parada: pergunta ao banco sem renovar o prazo, para não deixar dados à vista.
+  const relogio = setInterval(async () => {
+    const ativa = await dados(supabase.rpc('sessao_ativa')).catch(() => true);
+    if (!ativa && !encerrado) {
+      parar();
+      await aoVencer();
+    }
+  }, 60000);
   const parar = () => {
     encerrado = true;
+    clearInterval(relogio);
     eventos.forEach((e) => removeEventListener(e, registrar));
   };
   async function registrar() {

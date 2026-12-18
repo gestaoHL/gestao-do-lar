@@ -2,7 +2,7 @@ begin;
 -- só dentro desta transação: libera as funções do pgTAP para os papéis testados
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(24);
 
 -- Parte de um banco sem perfis (desfeito no rollback)
 alter table public.perfis disable trigger proteger_ultimo_administrador;
@@ -109,6 +109,23 @@ reset role;
 -- Auditoria
 select isnt_empty($$ select 1 from public.auditoria where tabela = 'perfis' $$, 'alterações são auditadas');
 select throws_ok('delete from public.auditoria', 'P0001', null, 'auditoria não é apagada');
+
+select is_empty($$
+  select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')
+    and p.proowner = 'postgres'::regrole
+    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    and n.nspname = 'public'
+$$, 'anônimo não executa nenhuma função exposta');
+
+select pg_temp.entrar('e');
+set local role authenticated;
+select is(public.sessao_ativa(), false, 'consulta a sessão sem revivê-la');
+reset role;
+update privado.atividade_sessao set ultima_em = now() where sessao_id = '10000000-0000-0000-0000-00000000000e';
+set local role authenticated;
+select is(public.sessao_ativa(), true, 'sessão em uso continua ativa');
+reset role;
 
 select * from finish();
 rollback;

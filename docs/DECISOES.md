@@ -25,3 +25,9 @@
 18. Conta gerada por pagamento de prestador é restrita: aparece só para quem vê "Pagamentos".
 19. Diferença de intervalo não gera sugestão de atraso ou hora extra; lança-se a ocorrência manualmente.
 20. Exportações em CSV e impressão (PDF pelo navegador), sem biblioteca de XLSX.
+
+## Fases 4 a 6
+21. Cuidador(a) vê só os filhos atribuídos; os demais perfis veem todos, salvo se houver atribuição.
+22. Cada parcela do cartão é uma despesa no mês da fatura; pagar a fatura só registra a baixa.
+23. Importação aceita OFX e CSV com as colunas Data, Descrição (ou Histórico) e Valor.
+24. CI fica em `docs/ci/` até a conta ter a permissão `workflow`.

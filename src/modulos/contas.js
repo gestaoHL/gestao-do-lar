@@ -1,6 +1,7 @@
 // Contas da casa. Cada ação é conferida de novo no banco.
 import { abas, baixarArquivo, confirmar, dataBr, enviarArquivo, hoje, lista, recolhido } from '../componentes/comuns.js';
 import { campo, el, formulario, selecao } from '../componentes/dom.js';
+import * as extra from './complementos.js';
 import { centavos, moeda, paraBanco } from '../calculos/dinheiro.js';
 import { dividirParcelas } from '../calculos/parcelas.js';
 import { datasMensais, diaUtil } from '../calculos/recorrencia.js';
@@ -11,7 +12,9 @@ const FORMAS = [['', 'Não informada'], ['pix', 'Pix'], ['boleto', 'Boleto'], ['
 const SITUACOES = { prevista: 'Prevista', aberta: 'Em aberto', parcial: 'Paga em parte', paga: 'Paga', cancelada: 'Cancelada' };
 const ABAS = [['painel', 'Painel', 'contas.painel'], ['pagar', 'A pagar', 'contas.pagar'],
   ['receitas', 'Receitas', 'contas.receitas'], ['recorrentes', 'Recorrentes', 'contas.recorrentes'],
-  ['parcelas', 'Parcelas', 'contas.parcelamentos'], ['carteiras', 'Carteiras', 'contas.carteiras']];
+  ['parcelas', 'Parcelas', 'contas.parcelamentos'], ['carteiras', 'Carteiras', 'contas.carteiras'],
+  ['cartoes', 'Cartões', 'contas.cartoes'], ['orcamento', 'Orçamento', 'contas.orcamento'],
+  ['importar', 'Importar', 'contas.importacao'], ['relatorios', 'Relatórios', 'contas.relatorios']];
 
 const falta = (l) => centavos(l.valor) - centavos(l.pago);
 const vencida = (l) => (l.situacao === 'aberta' || l.situacao === 'parcial' || l.situacao === 'prevista') && l.vencimento < hoje();
@@ -49,6 +52,7 @@ async function painel() {
   linhas.filter((l) => l.tipo === 'despesa' && l.situacao !== 'cancelada' && l.competencia.startsWith(mes))
     .forEach((l) => { porCategoria[l.categoria_id] = (porCategoria[l.categoria_id] ?? 0) + centavos(l.valor); });
   const nomes = Object.fromEntries(categorias.map((c) => [c.id, c.nome]));
+  const orcado = await extra.comparacaoDeOrcamento(mes);
   const saldoTotal = somar(saldos, (s) => centavos(s.saldo));
   const futuro = abertas.filter((l) => l.vencimento <= limite(30));
   const projecao = saldoTotal + somar(futuro, (l) => (l.tipo === 'receita' ? falta(l) : -falta(l)));
@@ -62,6 +66,7 @@ async function painel() {
     el('h2', {}, 'A pagar'),
     lista([resumo('Vencidas', atrasadas), resumo('Próximos 7 dias', ate(7)), resumo('Próximos 30 dias', ate(30))]),
     atrasadas.length > 0 && [el('h2', {}, 'Vencidas'), lista(atrasadas.map(item))],
+    orcado.length > 0 && [el('h2', {}, 'Orçamento do mês'), lista(orcado)],
     el('h2', {}, 'Gasto do mês por categoria'),
     lista(Object.entries(porCategoria).sort((a, b) => b[1] - a[1]).map(([id, v]) =>
       el('li', {}, el('span', {}, nomes[id] ?? 'Sem categoria'), el('b', {}, moeda(v)))), 'Nenhuma despesa neste mês.'),
@@ -328,6 +333,10 @@ export async function telaContas(rota, pode, recarregar) {
     recorrentes: () => recorrentes(recarregar),
     parcelas: () => parcelas(recarregar),
     carteiras: () => carteiras(recarregar),
+    cartoes: () => extra.cartoes({ pode, recarregar }),
+    orcamento: () => extra.orcamento({ pode, recarregar }),
+    importar: () => extra.importar({ recarregar }),
+    relatorios: () => extra.relatorios({ parametros: rota.parametros, pode }),
   };
   return [
     el('h1', {}, 'Contas da casa'),
