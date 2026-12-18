@@ -60,3 +60,14 @@ nav a[aria-current] { color: var(--verde); font-weight: 700; box-shadow: inset 0
   .moldura { padding-left: 200px; }
   .moldura > main { padding-bottom: 40px; }
 }
+
+.abas { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.abas a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--folha); text-decoration: none; }
+.abas a[aria-current] { background: var(--verde); color: var(--sobre-verde); border-color: var(--verde); }
+.recolhido { background: var(--folha); border: 1px solid var(--linha); border-radius: 12px; padding: 0 14px; }
+.recolhido > summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--verde); }
+.recolhido[open] { padding-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
+.recolhido input, .recolhido select { background: var(--fundo); }
+.lista li > small { width: 100%; }
+.lista li.atrasada { box-shadow: inset 5px 0 var(--goiaba); }
+.lista li.atrasada small { color: var(--goiaba); font-weight: 600; }

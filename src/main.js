@@ -4,8 +4,10 @@ import './estilos/base.css';
 import { el } from './componentes/dom.js';
 import * as acesso from './modulos/acesso.js';
 import * as adm from './modulos/administracao.js';
+import { telaContas } from './modulos/contas.js';
 import { telaConta, telaInicio } from './modulos/inicio.js';
-import { lerRota, telaPara } from './nucleo/regras.js';
+import { abas } from './componentes/comuns.js';
+import { lerRota, podeFazer, telaPara } from './nucleo/regras.js';
 import { vigiarInatividade } from './nucleo/sessao.js';
 import { dados, supabase } from './nucleo/supabase.js';
 
@@ -24,30 +26,45 @@ function alternarTema() {
   localStorage.setItem('tema', document.documentElement.dataset.tema);
 }
 
+const veModulo = (eu, prefixo) => eu.perfil.papel === 'administrador'
+  || eu.permissoes.some((p) => p.ferramenta_id.startsWith(prefixo) && p.ver);
+
+const ABAS_ADM = [['#/adm/usuarios', 'Usuários'], ['#/adm/auditoria', 'Auditoria'], ['#/adm/configuracoes', 'Ajustes']];
+
 function moldura(eu, caminho, conteudo) {
-  const itens = [['/', 'Início'],
-    ...(eu.perfil.papel === 'administrador'
-      ? [['/adm/usuarios', 'Usuários'], ['/adm/auditoria', 'Auditoria'], ['/adm/configuracoes', 'Ajustes']]
-      : []),
-    ['/conta', 'Conta']];
+  const itens = [
+    ['/', 'Início'],
+    veModulo(eu, 'contas.') && ['/contas', 'Contas'],
+    eu.perfil.papel === 'administrador' && ['/adm', 'Admin'],
+    ['/conta', 'Conta'],
+  ].filter(Boolean);
+  const atual = `/${caminho.split('/')[1]}`;
   return el('div', { class: 'moldura' },
     el('nav', { 'aria-label': 'Principal' },
-      itens.map(([rota, nome]) => el('a', { href: `#${rota}`, 'aria-current': caminho === rota && 'page' }, nome)),
-      el('button', { type: 'button', class: 'discreto', onclick: alternarTema }, 'Tema')),
+      itens.map(([rota, nome]) => el('a', { href: `#${rota}`, 'aria-current': atual === rota && 'page' }, nome))),
     el('main', {}, conteudo));
 }
 
 async function conteudoDa(rota, eu) {
-  if (rota.caminho === '/conta') return telaConta(eu, acesso.sair);
-  if (rota.caminho.startsWith('/adm/') && eu.perfil.papel !== 'administrador') {
-    return [el('h1', {}, 'Sem permissão'), el('p', {}, 'Esta área é só do administrador.')];
+  if (rota.caminho === '/conta') return [...telaConta(eu, acesso.sair), el('button', { type: 'button', onclick: alternarTema }, 'Alternar claro e escuro')];
+  if (rota.caminho.startsWith('/contas')) {
+    return telaContas(rota, (f, acao) => podeFazer(eu.perfil, eu.permissoes, f, acao), desenhar);
   }
-  if (rota.caminho === '/adm/usuarios') {
+  if (rota.caminho.startsWith('/adm')) {
+    if (eu.perfil.papel !== 'administrador') {
+      return [el('h1', {}, 'Sem permissão'), el('p', {}, 'Esta área é só do administrador.')];
+    }
     const id = rota.parametros.get('id');
-    return id ? adm.telaUsuario(id, eu.id, desenhar) : adm.telaUsuarios();
+    let tela;
+    let aba = rota.caminho;
+    if (aba === '/adm/auditoria') tela = adm.telaAuditoria();
+    else if (aba === '/adm/configuracoes') tela = adm.telaConfiguracoes();
+    else {
+      aba = '/adm/usuarios';
+      tela = id ? adm.telaUsuario(id, eu.id, desenhar) : adm.telaUsuarios();
+    }
+    return [abas(ABAS_ADM, `#${aba}`), ...await tela];
   }
-  if (rota.caminho === '/adm/auditoria') return adm.telaAuditoria();
-  if (rota.caminho === '/adm/configuracoes') return adm.telaConfiguracoes();
   return telaInicio(eu);
 }
 
