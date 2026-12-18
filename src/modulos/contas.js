@@ -39,10 +39,11 @@ function item(l) {
 async function painel() {
   const limite = (dias) => new Date(Date.parse(`${hoje()}T00:00:00Z`) + dias * 864e5).toISOString().slice(0, 10);
   const mes = hoje().slice(0, 7);
-  const [linhas, saldos, categorias] = await Promise.all([
+  const [linhas, saldos, categorias, orcado] = await Promise.all([
     dados(supabase.from('lancamentos_situacao').select().order('vencimento')),
     supabase.rpc('saldos').then((r) => r.data ?? []),
     dados(supabase.from('categorias').select('id, nome')),
+    extra.comparacaoDeOrcamento(mes),
   ]);
   const abertas = linhas.filter(emAberto);
   const despesas = abertas.filter((l) => l.tipo === 'despesa');
@@ -52,7 +53,6 @@ async function painel() {
   linhas.filter((l) => l.tipo === 'despesa' && l.situacao !== 'cancelada' && l.competencia.startsWith(mes))
     .forEach((l) => { porCategoria[l.categoria_id] = (porCategoria[l.categoria_id] ?? 0) + centavos(l.valor); });
   const nomes = Object.fromEntries(categorias.map((c) => [c.id, c.nome]));
-  const orcado = await extra.comparacaoDeOrcamento(mes);
   const saldoTotal = somar(saldos, (s) => centavos(s.saldo));
   const futuro = abertas.filter((l) => l.vencimento <= limite(30));
   const projecao = saldoTotal + somar(futuro, (l) => (l.tipo === 'receita' ? falta(l) : -falta(l)));

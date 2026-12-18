@@ -131,3 +131,8 @@ textarea { font: inherit; color: inherit; border-radius: 6px; border: 1px solid 
 
 progress { width: 100%; height: 10px; accent-color: var(--primaria); }
 .atrasada progress { accent-color: var(--goiaba); }
+
+/* Barra de carregamento: aparece só quando a tela demora mais que um instante. */
+#app.carregando::before { content: ''; position: fixed; z-index: 4; top: 0; left: 0; height: 3px; width: 100%; background: var(--primaria); transform-origin: left; animation: carregando 1.2s ease-in-out .15s infinite both; }
+@keyframes carregando { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { #app.carregando::before { animation: none; } }

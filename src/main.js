@@ -16,7 +16,12 @@ import { dados, supabase } from './nucleo/supabase.js';
 const raiz = document.getElementById('app');
 const VENCIDA = 'Sua sessão terminou por falta de uso. Entre novamente.';
 let desenho = 0;
+let vigiado = null;
 let pararVigia = () => {};
+// Sessão, perfil e permissões valem por um minuto entre uma tela e outra. O acesso continua sendo
+// decidido pelo banco em cada consulta; isto só evita repetir as mesmas perguntas a cada clique.
+let lembrado = null;
+const esquecer = () => { lembrado = null; };
 let aviso = '';
 
 if (localStorage.getItem('tema')) document.documentElement.dataset.tema = localStorage.getItem('tema');
@@ -84,44 +89,74 @@ async function montar() {
   const { session } = await dados(supabase.auth.getSession());
   if (!session) {
     pararVigia();
+    vigiado = null;
+    esquecer();
     return acesso.telaEntrar(aviso);
   }
-  if (!await dados(supabase.rpc('registrar_atividade'))) {
-    aviso = VENCIDA;
-    await acesso.sair();
-    return acesso.telaEntrar(aviso);
+  const uid = session.user.id;
+  const recente = lembrado?.uid === uid && Date.now() - lembrado.em <= 60000;
+  if (!recente) {
+    // A atividade vem primeiro: com a sessão vencida o banco não devolve nada.
+    if (!await dados(supabase.rpc('registrar_atividade'))) {
+      aviso = VENCIDA;
+      await acesso.sair();
+      return acesso.telaEntrar(aviso);
+    }
+    const [perfis, aal, permissoes] = await Promise.all([
+      dados(supabase.from('perfis').select().eq('id', uid)),
+      dados(supabase.auth.mfa.getAuthenticatorAssuranceLevel()),
+      dados(supabase.from('permissoes').select().eq('usuario_id', uid)),
+    ]);
+    lembrado = { uid, em: Date.now(), perfil: perfis[0], aal, permissoes };
   }
   aviso = '';
-  const [perfis, aal] = await Promise.all([
-    dados(supabase.from('perfis').select().eq('id', session.user.id)),
-    dados(supabase.auth.mfa.getAuthenticatorAssuranceLevel()),
-  ]);
-  const perfil = perfis[0];
+  const { perfil, aal, permissoes } = lembrado;
   const tela = telaPara({ sessao: session, perfil, aal });
 
-  if (tela === 'sem-acesso') return acesso.telaBloqueio('Sem acesso', 'Este usuário não tem perfil. Fale com o administrador.');
-  if (tela === 'desativado') return acesso.telaBloqueio('Acesso desativado', 'Seu acesso foi desativado pelo administrador.');
-  if (tela === 'confirmar-codigo') return acesso.telaConfirmarCodigo(desenhar);
-  if (acesso.precisaDefinirSenha()) return acesso.telaDefinirSenha(desenhar);
-  if (tela === 'cadastrar-codigo') return acesso.telaCadastrarCodigo(desenhar);
+  // Telas intermediárias não ficam lembradas: o estado muda assim que são concluídas.
+  const adiante = () => { esquecer(); desenhar(); };
+  if (tela === 'sem-acesso') { esquecer(); return acesso.telaBloqueio('Sem acesso', 'Este usuário não tem perfil. Fale com o administrador.'); }
+  if (tela === 'desativado') { esquecer(); return acesso.telaBloqueio('Acesso desativado', 'Seu acesso foi desativado pelo administrador.'); }
+  if (tela === 'confirmar-codigo') { esquecer(); return acesso.telaConfirmarCodigo(adiante); }
+  if (acesso.precisaDefinirSenha()) return acesso.telaDefinirSenha(adiante);
+  if (tela === 'cadastrar-codigo') { esquecer(); return acesso.telaCadastrarCodigo(adiante); }
 
-  pararVigia();
-  pararVigia = vigiarInatividade(async () => {
-    aviso = VENCIDA;
-    await acesso.sair();
-  });
+  if (vigiado !== uid) {
+    pararVigia();
+    vigiado = uid;
+    pararVigia = vigiarInatividade(async () => {
+      aviso = VENCIDA;
+      await acesso.sair();
+    });
+  }
   const temDuasEtapas = aal.nextLevel === 'aal2';
   if (rota.caminho === '/conta/duas-etapas' && !temDuasEtapas) {
-    return acesso.telaCadastrarCodigo(() => { location.hash = '#/conta'; });
+    return acesso.telaCadastrarCodigo(() => { esquecer(); location.hash = '#/conta'; });
   }
-  const permissoes = await dados(supabase.from('permissoes').select().eq('usuario_id', session.user.id));
-  const eu = { id: session.user.id, perfil, permissoes, temDuasEtapas };
-  return moldura(eu, rota.caminho, await conteudoDa(rota, eu));
+  const eu = { id: uid, perfil, permissoes, temDuasEtapas };
+  // O perfil é conferido junto com os dados (sem espera extra), para o bloqueio valer na hora.
+  const [conteudo, atual] = await Promise.all([
+    conteudoDa(rota, eu),
+    recente ? dados(supabase.from('perfis').select().eq('id', uid)) : [perfil],
+  ]);
+  if (atual[0]?.ativo !== perfil.ativo || atual[0]?.papel !== perfil.papel) {
+    esquecer();
+    return montar();
+  }
+  return moldura(eu, rota.caminho, conteudo);
 }
 
 async function desenhar() {
   const vez = ++desenho;
   let tela;
+  // Resposta imediata ao clique: marca o item escolhido e mostra que está carregando.
+  const { caminho } = lerRota(location.hash);
+  for (const a of raiz.querySelectorAll('.lateral a')) {
+    if (a.getAttribute('href') === `#${caminho}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  raiz.classList.add('carregando');
+  raiz.setAttribute('aria-busy', 'true');
   try {
     tela = await montar();
   } catch (e) {
@@ -129,7 +164,10 @@ async function desenhar() {
       el('button', { type: 'button', onclick: desenhar }, 'Tentar de novo'),
       el('button', { type: 'button', class: 'discreto', onclick: acesso.sair }, 'Sair'));
   }
-  if (vez === desenho) raiz.replaceChildren(tela);
+  if (vez !== desenho) return;
+  raiz.replaceChildren(tela);
+  raiz.classList.remove('carregando');
+  raiz.removeAttribute('aria-busy');
 }
 
 addEventListener('hashchange', desenhar);
