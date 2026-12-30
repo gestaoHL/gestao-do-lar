@@ -1,5 +1,5 @@
 // Guarda apenas arquivos estáticos deste site. Nada do Supabase (outra origem) passa por aqui.
-const CACHE = 'casa-v1';
+const CACHE = 'casa-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
